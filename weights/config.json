@@ -1,0 +1,44 @@
+{
+ "app": "SadaPulse",
+ "task": "12-class Urdu podcast emotion",
+ "encoder": "intfloat/multilingual-e5-base",
+ "encoder_key": "e5",
+ "text_column": "human_transcript",
+ "prefix": "passage: ",
+ "pooling": "cls",
+ "max_length": 256,
+ "normalise": true,
+ "in_dim": 768,
+ "hidden": [
+  256,
+  128
+ ],
+ "dropout": [
+  0.3,
+  0.2
+ ],
+ "classes": [
+  "sad",
+  "happy",
+  "disgust",
+  "surprise",
+  "fear",
+  "anger",
+  "contempt",
+  "sarcastic",
+  "neutral",
+  "excited",
+  "sympathetic",
+  "hopeful"
+ ],
+ "seed": 42,
+ "metrics": {
+  "macro_f1": 0.126671,
+  "uar": 0.123132,
+  "kappa": 0.0916,
+  "n_scored": 6211
+ },
+ "notes": "Input vectors must be pooled with this config's 'pooling' value and then L2-normalised, exactly as in training; using the other pooling or skipping the normalisation silently changes the predictions.",
+ "val_macro_f1": 0.145629,
+ "best_epoch": 37
+}

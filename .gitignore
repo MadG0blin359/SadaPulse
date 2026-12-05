@@ -1,0 +1,15 @@
+# Data never enters this repository: the corpus is copyrighted podcast audio
+# and per-clip annotation. Only code and trained weights belong here.
+
+*.csv
+*.mp3
+*.wav
+*.flac
+data/
+datasets/
+outputs/
+
+__pycache__/
+*.py[cod]
+.venv/
+.streamlit/secrets.toml

@@ -1,0 +1,20 @@
+# SadaPulse - Streamlit Community Cloud requirements.
+#
+# Pinned to the exact stack the app was verified against locally, so the deployed
+# environment is the tested environment: torch 2.15.0+cpu, transformers 4.57.6,
+# streamlit 1.68.0, pandas 3.0.1, numpy 2.4.3, plotly 7.2.0.
+#
+# The index line below matters: PyPI's Linux `torch` wheel drags in ~2.3 GB of
+# nvidia-* packages, all dead weight on a CPU-only host. `torch==2.15.0+cpu` only
+# exists on PyTorch's CPU index, so the pin cannot silently resolve to the CUDA
+# build. If the build ever rejects the two lines below, delete them and set
+# `torch>=2.9,<3` - slower to install, but it boots.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+
+streamlit==1.68.0
+transformers==4.57.6
+sentencepiece==0.2.3
+pandas==3.0.1
+numpy==2.4.3
+plotly==7.2.0

@@ -1,0 +1,30 @@
+{
+ "classes": [
+  "sad",
+  "happy",
+  "disgust",
+  "surprise",
+  "fear",
+  "anger",
+  "contempt",
+  "sarcastic",
+  "neutral",
+  "excited",
+  "sympathetic",
+  "hopeful"
+ ],
+ "to_index": {
+  "sad": 0,
+  "happy": 1,
+  "disgust": 2,
+  "surprise": 3,
+  "fear": 4,
+  "anger": 5,
+  "contempt": 6,
+  "sarcastic": 7,
+  "neutral": 8,
+  "excited": 9,
+  "sympathetic": 10,
+  "hopeful": 11
+ }
+}
