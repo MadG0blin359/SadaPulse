@@ -34,6 +34,25 @@ WEIGHTS = HERE / "weights"
 BIN_SECONDS = 300
 TEXT_COLUMNS = ("human_transcript", "transcript")
 
+# One fixed colour per emotion, used by both charts so a class keeps its colour
+# across panels.  The hues are chosen to stay apart for the classes that actually
+# co-occur on one episode; the first cut reused Plotly's default blues for
+# `neutral` and `hopeful`, which stacked as two near-identical bands.
+EMOTION_COLORS = {
+    "neutral": "#8A8F98",
+    "happy": "#E6A700",
+    "hopeful": "#1B9E77",
+    "excited": "#E4572E",
+    "surprise": "#D6336C",
+    "sarcastic": "#FF7A00",
+    "anger": "#D7263D",
+    "contempt": "#7A4FBF",
+    "sad": "#1F6FEB",
+    "fear": "#0E9AA7",
+    "disgust": "#6B8E23",
+    "sympathetic": "#8C564B",
+}
+
 st.set_page_config(page_title="SadaPulse", page_icon="🎧", layout="wide")
 
 
@@ -160,11 +179,19 @@ def trend_chart(frame: pd.DataFrame, labels: list[str]):
     if chart_data.empty:
         return None
     return px.area(chart_data, x="minutes", y="share", color="emotion",
+                   color_discrete_map=EMOTION_COLORS,
                    title="Emotion share per 5-minute bin", groupnorm="fraction")
 
 
-def timeline_chart(frame: pd.DataFrame):
-    """One horizontal bar per clip along the episode timeline."""
+def timeline_chart(frame: pd.DataFrame, labels: list[str]):
+    """One lane per predicted emotion, marked where that emotion occurs in time.
+
+    The first version put every clip on its own y row.  That is faithful but
+    unreadable: 200 rows in one 500-px chart are about 2 px tall, so the marks
+    traced the diagonal that clip order has to trace and no colour could be told
+    apart.  Lanes keep the episode time axis and make the colour redundant with
+    the row label, so the panel still reads in grey-scale.
+    """
     plot = frame.copy()
     if "end_s" in plot.columns:
         plot["end"] = pd.to_numeric(plot["end_s"], errors="coerce")
@@ -175,7 +202,7 @@ def timeline_chart(frame: pd.DataFrame):
     fallback = pd.to_numeric(plot.get("duration_s", pd.Series(index=plot.index, dtype=float)),
                              errors="coerce")
     plot["end"] = plot["end"].fillna(start + fallback.fillna(5.0)).fillna(start + 5.0)
-    plot["clip"] = np.arange(len(plot))
+    plot["clip"] = np.arange(len(plot)) + 1
 
     # px.timeline only understands datetimes. Handed bare seconds it reads them as
     # epoch milliseconds, so every bar collapses into ~0 s around 1970-01-01 and the
@@ -183,12 +210,22 @@ def timeline_chart(frame: pd.DataFrame):
     # the epoch instead, then label the axis as elapsed episode time.
     plot["start_dt"] = pd.to_datetime(plot["start"], unit="s", errors="coerce")
     plot["end_dt"] = pd.to_datetime(plot["end"], unit="s", errors="coerce")
+    plot["clock"] = plot["start_dt"].dt.strftime("%H:%M:%S")
 
-    figure = px.timeline(plot, x_start="start_dt", x_end="end_dt", y="clip",
-                         color="predicted", hover_data=["start", "end"],
-                         title="Per-clip emotion timeline")
-    figure.update_xaxes(title="episode time", tickformat="%H:%M:%S")
-    figure.update_yaxes(title="clip", autorange="reversed")
+    counts = frame["predicted"].value_counts()
+    lanes = [label for label in counts.index if label in labels]  # most frequent first
+    hover = ["clip", "clock"] + (["confidence"] if "confidence" in plot.columns else [])
+
+    figure = px.timeline(plot, x_start="start_dt", x_end="end_dt", y="predicted",
+                         color="predicted", color_discrete_map=EMOTION_COLORS,
+                         hover_data=hover, title="Per-clip emotion timeline")
+    figure.update_xaxes(title="episode time", tickformat="%H:%M:%S", automargin=True)
+    # categoryarray runs bottom-to-top, so reverse the frequency order to put the
+    # dominant emotion on the top lane.
+    figure.update_yaxes(title="", categoryorder="array", automargin=True,
+                        categoryarray=list(reversed(lanes)))
+    figure.update_layout(legend_title_text="predicted",
+                         margin=dict(l=10, r=10, t=60, b=40))
     return figure
 
 
@@ -258,7 +295,7 @@ def main() -> None:
         trend = trend_chart(result, labels)
         if trend is not None:
             st.plotly_chart(trend, width="stretch")
-        st.plotly_chart(timeline_chart(result), width="stretch")
+        st.plotly_chart(timeline_chart(result, labels), width="stretch")
 
         st.caption(f"Distribution: {json.dumps(result['predicted'].value_counts().to_dict())}")
 
