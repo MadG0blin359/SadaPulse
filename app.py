@@ -177,8 +177,19 @@ def timeline_chart(frame: pd.DataFrame):
     plot["end"] = plot["end"].fillna(start + fallback.fillna(5.0)).fillna(start + 5.0)
     plot["clip"] = np.arange(len(plot))
 
-    return px.timeline(plot, x_start="start", x_end="end", y="clip", color="predicted",
-                       hover_data=["start", "end"], title="Per-clip emotion timeline")
+    # px.timeline only understands datetimes. Handed bare seconds it reads them as
+    # epoch milliseconds, so every bar collapses into ~0 s around 1970-01-01 and the
+    # chart draws axes with no marks (what the first deploy showed). Offset them onto
+    # the epoch instead, then label the axis as elapsed episode time.
+    plot["start_dt"] = pd.to_datetime(plot["start"], unit="s", errors="coerce")
+    plot["end_dt"] = pd.to_datetime(plot["end"], unit="s", errors="coerce")
+
+    figure = px.timeline(plot, x_start="start_dt", x_end="end_dt", y="clip",
+                         color="predicted", hover_data=["start", "end"],
+                         title="Per-clip emotion timeline")
+    figure.update_xaxes(title="episode time", tickformat="%H:%M:%S")
+    figure.update_yaxes(title="clip", autorange="reversed")
+    return figure
 
 
 # --------------------------------------------------------------------------- #
@@ -238,7 +249,7 @@ def main() -> None:
         st.subheader("Predictions")
         show = [c for c in ("segment_id", "start_s", "predicted", "confidence", column)
                 if c in result.columns]
-        st.dataframe(result[show], use_container_width=True, height=320)
+        st.dataframe(result[show], width="stretch", height=320)
         st.download_button("Download predictions as CSV",
                            result.to_csv(index=False).encode("utf-8"),
                            file_name="sadapulse_predictions.csv", mime="text/csv")
@@ -246,8 +257,8 @@ def main() -> None:
         st.subheader("Trend and timeline")
         trend = trend_chart(result, labels)
         if trend is not None:
-            st.plotly_chart(trend, use_container_width=True)
-        st.plotly_chart(timeline_chart(result), use_container_width=True)
+            st.plotly_chart(trend, width="stretch")
+        st.plotly_chart(timeline_chart(result), width="stretch")
 
         st.caption(f"Distribution: {json.dumps(result['predicted'].value_counts().to_dict())}")
 

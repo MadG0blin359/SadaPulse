@@ -3,7 +3,7 @@
 Urdu podcast emotion, clip by clip. Upload an episode CSV and SadaPulse returns a
 per-clip emotion, a five-minute emotion trend and a timeline.
 
-**Live app:** _add your `https://<name>.streamlit.app` URL here after the first deploy._
+**Live app:** https://sadapulse.streamlit.app
 
 ## What it is
 
@@ -19,8 +19,8 @@ from, not a deployment bug. It is a research demo, not a production annotator.
 
 ## Upload contract
 
-| Required | Either |
-|---|---|
+| Required  | Either                                         |
+| --------- | ---------------------------------------------- |
 | `start_s` | `human_transcript` (preferred) or `transcript` |
 
 `segment_id`, `end_s`, `duration_s` and `episode` are optional and improve the
